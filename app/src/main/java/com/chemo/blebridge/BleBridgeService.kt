@@ -131,11 +131,26 @@ class BleBridgeService : Service() {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val rec = result.scanRecord
+            val bestName = rec?.deviceName ?: result.device.name ?: ""
+
+            val mfg = JSONArray()
+            rec?.manufacturerSpecificData?.let { sparse ->
+                for (i in 0 until sparse.size()) {
+                    mfg.put("0x%04X".format(sparse.keyAt(i)))
+                }
+            }
+
+            val svcs = JSONArray()
+            rec?.serviceUuids?.forEach { svcs.put(it.uuid.toString()) }
+
             broadcast(JSONObject().apply {
                 put("event", "scan_result")
                 put("mac", result.device.address)
-                put("name", result.device.name ?: "")
+                put("name", bestName)
                 put("rssi", result.rssi)
+                put("mfg", mfg)
+                put("services", svcs)
             })
         }
     }
